@@ -59,11 +59,16 @@ h2{font-size:clamp(41px,8vh,76px);letter-spacing:-.062em;font-weight:830;line-he
 h2{font-size:36px}#detail,#points,#alt{margin:7px auto}#detail{font-size:14px}
 }
 @media(max-height:600px) and (max-width:490px){#menu{padding-top:58px}#menu p{max-width:280px}}
+#departures{display:flex;gap:10px;justify-content:center;align-items:center}
+#departures button{padding-inline:16px;min-width:135px;min-height:52px}
+#mail{pointer-events:auto;background:#0c3048dd;font-weight:700;border-radius:13px;box-shadow:0 3px #113950}
+@media(max-width:420px),(max-height:470px){#departures button{font-size:14px;min-width:120px;min-height:44px;padding:6px 12px}}
+@media(max-width:345px){#launch svg{display:none}}
 </style>
 <link rel="manifest" href="/app.webmanifest">
 <link rel="apple-touch-icon" href="/icon-192.png">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
-<meta name="description" content="Fly a paper glider over a coastal sunset. Ride thermals, carry stars and land softly on eight moving ferries before you run out of planes.">
+<meta name="description" content="Land a paper glider on moving ferries. Take eight new Air Mail routes through 16 checkpoint hoops with gusts and heavy parcels.">
 <link rel="author" href="https://github.com/tituspaine/og-driftwing">
 <script src="/install.js" defer></script>
 </head>
@@ -78,7 +83,7 @@ h2{font-size:36px}#detail,#points,#alt{margin:7px auto}#detail{font-size:14px}
 <div class="overlay" id="menu">
  <h1>Driftwing</h1>
  <div><p><b>Hold to climb. Release to glide.</b><br> Land softly on eight ferry decks.</p>
- <button class="primary" id="launch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 1 23 10 2 21 7 12 18 10 7 9Z"/></svg>Start flight</button></div>
+ <div id="departures"><button class="primary" id="launch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 1 23 10 2 21 7 12 18 10 7 9Z"/></svg>Start flight</button><button id="mail">Air mail</button></div></div>
 </div>
 <div class="overlay" id="head" hidden>
  <div><div id="score">0</div><span id="leg"></span></div>
@@ -111,8 +116,60 @@ try{
  best=+localStorage.getItem('driftwing-best')||0;
  muted=localStorage.getItem('driftwing-fx')!=='on';
 }catch{}
+// Each mail charter has departure time, gate heights and local air conditions.
+// A loaded parcel adds sink until dropped. A second checkpoint may need a low pass.
+const charters=[
+ ['First post',6.2,[.43],''],
+ ['Heavy bag',6.6,[.32],'load'],
+ ['Harbor fog',6.3,[.51,.39],'fog'],
+ ['Sea breeze',6.4,[.31,.51],'gust'],
+ ['Red express',6.2,[.5,.37],'load'],
+ ['River mouth',6.6,[.34,.56],'drift'],
+ ['Night watch',6.8,[.41,.35,.38],'fog gust'],
+ ['Final call',7.1,[.31,.55,.38],'load drift gust']
+];
+let mail=false,manifest=[],cargo=0,rule='',mailBest=0;
+try{mailBest=+localStorage.getItem('driftwing-mail')||0}catch{}
+function postOffice(){
+ if(!mail)return;
+ c.save();
+ if(rule.includes('fog')){
+  for(let n=0;n<15;n++){
+   const x=(n*211+W+W*2-(distance*W*.56)%(W*2))%(W*2)-W*.4;
+   oval(c,x,H*(.31+.063*(n%6)),W*.18,H*.075,'#d9f2fc2b');
+  }
+ }
+ if(rule.includes('gust')){
+  c.lineWidth=2;c.strokeStyle='#f5f8f7af';
+  for(let j=0;j<17;j++){
+   const x=(j*.37+2-(elapsed*.36)%1)%1*W,y=(.19+(j*7%15)*.03)*H;
+   c.beginPath();c.moveTo(x,y);c.lineTo(x+U*3,y+sin(elapsed*3)*U);c.stroke();
+  }
+ }
+ for(const [i,p] of manifest.entries()){
+  const x=p.x*W,y=p.y*H,ry=H*.115,rx=min(U*3.2,W*.048);
+  if(p.x<-.1)continue;
+  c.strokeStyle=p.clear?'#acffad':p.missed?'#ff735a':'#fff8d7';
+  c.lineWidth=max(3,U*.45);c.setLineDash([U*.85,U*.42]);
+  c.beginPath();c.ellipse(x,y,rx,ry,0,0,TAU);c.stroke();c.setLineDash([]);
+  const s=max(U*1.5,11);
+  c.fillStyle='#142f43';c.fillRect(x-s,y-ry-s*2,2*s,1.58*s);
+  c.font='bold '+s+'px system-ui';c.fillStyle='#fff4dd';c.textAlign='center';
+  c.fillText(p.clear?'✓':p.missed?'×':String(i+1),x,y-ry-s*.86);
+  if(!p.clear&&!p.missed){
+   c.fillStyle='#d94827';c.fillRect(x-s*.9,y-s*.56,s*1.8,s*1.12);
+   c.strokeStyle=cream;c.lineWidth=2;c.beginPath();c.moveTo(x-s*.85,y-s*.45);c.lineTo(x,y+s*.15);c.lineTo(x+s*.85,y-s*.45);c.stroke();
+  }
+ }
+ if(cargo&&mode==='fly'){
+  const x=plane.x*W,y=plane.y*H+U*1.35;
+  c.fillStyle='#b36d31';c.fillRect(x-U,y,2*U,U*1.4);c.fillStyle=cream;c.fillRect(x-U*.1,y,U*.2,U*1.4);
+ }
+ c.restore();
+}
 function updatePrefs(){
  $('sound').setAttribute('aria-pressed',!muted);$('best').textContent='Best '+format(best);
+ $('mail').textContent=mailBest?'Mail · '+format(mailBest):'Air mail';
 }
 updatePrefs();
 function unlock(){
@@ -358,6 +415,7 @@ function marker(x,y,w,ready){
 }
 function drawFlight(){
  thermal();
+ postOffice();
  const deck=boat.width*W;
  if(mode==='fly'&&boat.x<1.14)marker(boat.x*W,boat.y*H,deck,Math.abs(boat.x-px)<boat.width*.5);
  ferry(boat.x*W,boat.y*H,deck);
@@ -396,7 +454,7 @@ function setMode(next){
 }
 function hud(){
  $('score').textContent=format(score);
- $('leg').textContent='Ferry '+min(stops+(mode==='land'?0:1),routeLength)+' of '+routeLength;
+ $('leg').textContent=(mail?'Air mail ':'Ferry ')+min(stops+(mode==='land'?0:1),routeLength)+' of '+routeLength;
  $('tries').replaceChildren();
  $('tries').setAttribute('aria-label',lives+' planes left');
  for(let i=0;i<3;i++){
@@ -429,16 +487,22 @@ function start(){
 // Positions are normalized so portrait and landscape share the same flight time.
 function nextLeg(){
  resetInput();setMode('fly');
- const journey=5.8-stops*.32;
+ const journey=mail?charters[stops][1]:5.8-stops*.32;
+ rule=mail?charters[stops][3]:'';cargo=rule.includes('load')?1:0;
+ manifest=mail?charters[stops][2].map((y,i,list)=>({
+  y,x:px+.783*([.44,.255+i*.32,.22+i*.21][list.length-1])
+ })):[];
  plane={x:px,y:.342,v:.03,angle:.03};
  boat={x:1.02,y:.772,v:.783/journey,width:.313-.016*stops};
  wind={x:px+.38,y:[.415,.31,.52,.42,.26,.53,.35,.46][stops],taken:false};
  elapsed=wait=0;trail=[];particles=[];note='';
  fx('wind');feedback('Hold to climb');hud();
+ if(mail){announce(charters[stops][0],1.35);feedback('Fly through each mail hoop')}
 }
 function landed(){
+ if(mail&&manifest.some(p=>!p.clear)){miss(false);announce('Mail missed',1.32);return}
  const v=max(0,plane.v-boat.dy),value=v<=.105?300:v<=.205?200:100;
- const gained=value+(wind.taken?50:0);
+ const gained=value+(wind.taken?50:0)+manifest.length*125;
  score+=gained;stops++;
  if(wind.taken)rings++;
  if(v<=.205)soft++;
@@ -456,14 +520,18 @@ function miss(splash){
 }
 function finish(){
  resetInput();setMode('over');
- const win=stops===routeLength,high=score>best;
+ const win=stops===routeLength,high=score>(mail?mailBest:best);
+ if(high&&mail){
+  mailBest=score;updatePrefs();
+  try{localStorage.setItem('driftwing-mail',String(score))}catch{}
+ }else
  if(high){
    best=score;updatePrefs();
    try{localStorage.setItem('driftwing-best',String(best))}catch{}
  }
  $('headline').textContent=win?'Route complete':'Flight over';
  $('points').textContent=format(score)+' points'+(high?'   ·   New best':'');
- $('detail').textContent=stops+' of '+routeLength+' ferries reached. '+soft+' soft landings and '+rings+' stars delivered. Best '+format(best)+'.';
+ $('detail').textContent=stops+' of '+routeLength+' ferries reached. '+soft+' soft landings and '+rings+' stars delivered. Best '+format(mail?mailBest:best)+'.';
  $('action').textContent='Fly again';$('alt').textContent='Title screen';
  $('action').focus({preventScroll:true});
 }
@@ -472,7 +540,7 @@ function pause(){
  pausedFrom=mode;setMode('paused');resetInput();
  $('headline').textContent='Paused';
  $('points').textContent=format(score)+' points';
- $('detail').textContent='Hold to climb and release to glide. Rising air lifts you near a star. Carry one to a ferry for 50 extra points. Brake with a short hold just before landing.';
+ $('detail').textContent=mail?'Pass through every numbered hoop before landing. Parcel bags weigh you down until your first drop. Watch for crosswinds and ferries that change speed.':'Hold to climb and release to glide. Rising air lifts you near a star. Carry one to a ferry for 50 extra points. Brake with a short hold just before landing.';
  $('action').textContent='Resume flight';$('alt').textContent='Restart';
  $('action').focus({preventScroll:true});
 }
@@ -495,7 +563,17 @@ function simulate(dt){
  const dy=boat.y;
  boat.y=.759+(.008+stops*.0014)*sin(elapsed*(2+stops*.08)+stops*1.7);
  boat.dy=(boat.y-dy)/dt;
- const travel=dt*boat.v*(mode==='fly'?1:.22);
+ const travel=dt*boat.v*(mode==='fly'?1:.22)*(rule.includes('drift')?1+.31*sin(elapsed*2):1);
+ for(const p of manifest){
+  p.x-=travel;
+  if(mode==='fly'&&!p.clear&&!p.missed&&p.x<=px){
+   if(abs(plane.y-p.y)<=.115){
+    p.clear=true;cargo=0;confetti(plane.x,plane.y);fx('ring');announce('Mail delivered',.66);
+   }else{
+    p.missed=true;miss(false);announce('Hoop missed',1.27);feedback('Aim inside the striped loop');return;
+   }
+  }
+ }
  distance+=travel;boat.x-=travel;wind.x-=travel;
  for(const p of particles){
    p.life-=dt;p.vy+=dt*.48;p.y+=p.vy*dt;p.x+=p.vx*dt;
@@ -514,7 +592,7 @@ function simulate(dt){
  const lift=inLift?.38:0;
  const windage=stops*.008*sin(elapsed*2.35+stops);
  // Drag limits both dive and climb. The lift column works hands-free.
- const accel=(held()?-.77:.40)+windage-lift;
+ const accel=(held()?-.77:.40)+windage-lift+.18*cargo+(rule.includes('gust')?.27*sin(elapsed*3):0);
  plane.v=clamp(plane.v+(accel-plane.v*1.06)*dt,-.317,.27+stops*.009);
  plane.y+=plane.v*dt;
  if(plane.y<.143){plane.y=.143;plane.v=0}
@@ -534,7 +612,11 @@ function simulate(dt){
  if(plane.y+contact()>=water||boat.x+boat.width*.5<plane.x){
    miss(plane.y+contact()>=water);return;
  }
- if(elapsed<1.45)feedback('Hold to climb');
+ if(mail&&manifest.some(p=>!p.clear)){
+  const next=manifest.find(p=>!p.clear);
+  feedback((cargo?'Heavy bag · ':'')+(plane.y>next.y+.075?'Climb to hoop':plane.y<next.y-.075?'Glide to hoop':'Hold your line'));
+ }
+ else if(elapsed<1.45)feedback('Hold to climb');
  else if(inLift)feedback('Rising air');
  else if(plane.y>.6&&aligned&&plane.v>.19)feedback('Hold briefly to soften');
  else if(aligned)feedback('Land on the gold deck');
@@ -542,12 +624,12 @@ function simulate(dt){
  else if(plane.y>.57)feedback('Hold to pull up');
  else feedback('Stay aloft');
 }
-$('launch').onclick=start;
+$('launch').onclick=()=>{mail=false;start()};$('mail').onclick=()=>{mail=true;start()};
 $('pause').onclick=pause;
 $('action').onclick=()=>mode==='paused'?resume():start();
 $('alt').onclick=()=>{
  if(mode==='paused')start();
- else{setMode('menu');distance=0;$('launch').focus({preventScroll:true})}
+ else{mail=false;setMode('menu');distance=0;$('launch').focus({preventScroll:true})}
 };
 window.addEventListener('blur',pause);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});

@@ -1,4 +1,4 @@
-const cacheName='og-driftwing-968677934afd';
+const cacheName='og-driftwing-7250a6f06303';
 const files=["/","/install.js","/app.webmanifest","/icon.svg","/icon-192.png","/icon-512.png"];
 self.addEventListener('install', event=>event.waitUntil((async()=>{
   const cache=await caches.open(cacheName);

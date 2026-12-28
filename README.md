@@ -2,7 +2,7 @@
 
 [Play in a browser](https://og-driftwing.tituspainework.workers.dev/) · [OG Games](https://oggames.orendrix.com/#game/driftwing)
 
-Fly a paper glider over a coastal sunset. Ride thermals, carry stars and land softly on eight moving ferries before you run out of planes.
+Land a paper glider on moving ferries. Take eight new Air Mail routes through 16 checkpoint hoops with gusts and heavy parcels.
 
 ## How to play
 
