@@ -1,0 +1,596 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10435a">
+<title>Driftwing · OG Games</title>
+<style>
+:root{color-scheme:dark;--cream:#fff5d8;--sun:#ffb255;--deep:#102f49;--coral:#ef584b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--deep);color:var(--cream);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
+main{isolation:isolate;overflow:hidden;position:relative;width:min(100%,1400px);height:100vh;height:100dvh;margin:auto;touch-action:none;container-type:size}
+button{display:inline-flex;align-items:center;justify-content:center;min-width:46px;min-height:46px;border:1px solid #fff5d854;background:#132d4366;border-radius:50px;color:inherit;font:inherit;cursor:pointer;gap:10px}
+button:hover{background:#2c485b}
+button:active{transform:scale(.97)}
+button:focus-visible{outline:3px solid white;outline-offset:4px}
+[hidden]{display:none!important}
+canvas{position:absolute;inset:0;width:100%;height:100%;outline:none}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#sound,#pause,#high{position:absolute;z-index:2;top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right))}
+#sound{left:max(14px,env(safe-area-inset-left));right:auto}
+#sound[aria-pressed=true] .muted,#sound[aria-pressed=false] .loud{display:none}
+#high{height:46px;font-size:14px;font-weight:650;display:flex;align-items:center;gap:7px}
+#high svg{width:17px;fill:var(--cream)}
+.overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;text-align:center;flex-direction:column;pointer-events:none;padding:0 14px}
+#menu{padding-top:max(calc(env(safe-area-inset-top) + 60px),12vh);padding-bottom:max(calc(env(safe-area-inset-bottom) + 18px),4.8vh)}
+h1,h2,p{margin:0}
+h1{font-size:clamp(44px,min(16.5vw,12vh),128px);line-height:1;letter-spacing:-.072em;font-style:italic;font-weight:900;transform:skew(-5deg);text-shadow:0 .055em #bf5d5059}
+h1::after{content:'';display:block;margin:.035em 0 0 .12em;width:87%;height:.095em;background:#ffa474;clip-path:polygon(0 25%,100% 0,0 100%)}
+#menu p{font-weight:500;font-size:clamp(15px,2.1vh,20px);margin-bottom:17px;line-height:1.45;letter-spacing:-.01em;text-shadow:0 1px 5px #061f35}
+#menu p b{font-weight:720}
+.primary{min-width:210px;background:var(--cream);border:0;border-radius:14px;font-size:18px;letter-spacing:-.03em;font-weight:750;color:#123650;padding:16px 26px;box-shadow:0 4px #ffb96c,0 7px 16px #09253c55;pointer-events:auto}
+.primary svg{fill:#ef6049;stroke:none;width:23px}
+.primary:hover{background:#ffdda2}
+#head{padding-top:max(15px,env(safe-area-inset-top));padding-bottom:max(20px,calc(env(safe-area-inset-bottom) + 10px));font-variant-numeric:tabular-nums}
+#score{font-weight:780;line-height:1.05;font-size:clamp(28px,4.9vh,52px);letter-spacing:-.045em}
+#leg{font-size:13px;font-weight:550;display:block;margin-top:4px}
+#feedback{font-size:clamp(14px,2.2vh,19px);font-weight:590;text-shadow:0 1px 6px #06283c;letter-spacing:-.015em}
+#footer{display:flex;align-items:center;justify-content:space-between;width:min(100%,600px);gap:7px}
+#tries{display:flex;gap:2px}
+#tries svg{width:20px;stroke:none;fill:#fff5d8}
+#tries .used{opacity:.22}
+#route{display:flex;gap:4px}
+#route span{height:6px;width:6px;border-radius:99px;background:#fff5d842}
+#route .done{background:var(--sun)}
+#sheet{position:absolute;inset:0;z-index:1;text-align:center;display:grid;place-items:center;background:#061d35b8;backdrop-filter:blur(7px);padding:62px 22px 20px;overflow:auto}
+#sheet section{width:min(100%,390px)}
+h2{font-size:clamp(41px,8vh,76px);letter-spacing:-.062em;font-weight:830;line-height:1.05;font-style:italic}
+#points{color:#ffcb85;font-size:23px;margin:18px 0 7px;font-weight:650}
+#detail{font-size:16px;color:#e0ebf4;line-height:1.6;margin:0 auto 24px;max-width:340px}
+#alt{display:flex;margin:14px auto 0;border:none;background:none;color:#dfedf5;padding:9px 26px}
+@media(max-width:540px){#footer{flex-wrap:wrap}#feedback{font-size:14px}#tries svg{width:16px}#route{gap:3px}#route span{width:5px;height:5px}}
+@media(max-width:400px){#feedback{order:-1;flex-basis:100%}#footer{gap:1px}}
+@media(max-height:600px){
+#menu{padding-top:8vh;padding-bottom:max(10px,env(safe-area-inset-bottom))}
+#menu p{font-size:14px;margin-bottom:10px}#menu p br{display:none}
+.primary{font-size:16px;min-width:178px;padding:8px 18px;min-height:43px}
+#head{padding-bottom:max(env(safe-area-inset-bottom),9px)}#sheet{padding:13px 57px}
+h2{font-size:36px}#detail,#points,#alt{margin:7px auto}#detail{font-size:14px}
+}
+@media(max-height:600px) and (max-width:490px){#menu{padding-top:58px}#menu p{max-width:280px}}
+</style>
+<link rel="manifest" href="/app.webmanifest">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<meta name="description" content="Fly a paper glider over a coastal sunset. Ride thermals, carry stars and land softly on eight moving ferries before you run out of planes.">
+<link rel="author" href="https://github.com/tituspaine/og-driftwing">
+<script src="/install.js" defer></script>
+</head>
+<body>
+<main>
+<canvas id="sky" tabindex="0" aria-label="Paper glider. Hold the screen or Space to climb. Release to glide down to a ferry deck. P pauses."></canvas>
+<button id="sound" aria-pressed="false" aria-label="Sound effects">
+ <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4 5 9H2v6h3l6 5Z"/><path class="muted" d="m16 9 6 6m0-6-6 6"/><path class="loud" d="M15 8q4 4 0 8M18 5q7 7 0 14"/></svg>
+</button>
+<button id="pause" aria-label="Pause" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="4" d="M8 6v12m8-12v12"/></svg></button>
+<div id="high"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 3 7 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1z"/></svg><span id="best">Best 0</span></div>
+<div class="overlay" id="menu">
+ <h1>Driftwing</h1>
+ <div><p><b>Hold to climb. Release to glide.</b><br> Land softly on eight ferry decks.</p>
+ <button class="primary" id="launch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 1 23 10 2 21 7 12 18 10 7 9Z"/></svg>Start flight</button></div>
+</div>
+<div class="overlay" id="head" hidden>
+ <div><div id="score">0</div><span id="leg"></span></div>
+ <div id="footer"><div id="tries" aria-label="Three planes left"></div><span id="feedback" role="status"></span><div id="route" aria-hidden="true"></div></div>
+</div>
+<div id="sheet" hidden>
+ <section role="dialog" aria-labelledby="headline">
+ <h2 id="headline">Paused</h2><p id="points"></p><p id="detail"></p>
+ <button class="primary" id="action">Resume flight</button><button id="alt">Restart</button>
+ </section>
+</div>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const sky=$('sky'),c=sky.getContext('2d');
+const TAU=2*Math.PI,{cos,sin,min,max,sqrt,abs}=Math;
+const clamp=(x,a,b)=>max(a,min(x,b)),lerp=(a,b,t)=>a+(b-a)*t;
+const point=(x,y)=>({x,y});
+const cream='#fff6df',coral='#f76044';
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let W,H,U,dpr,time=0,prev=0,mode='menu',pausedFrom='fly';
+let score=0,stops=0,soft=0,lives=3,rings=0,best=0;
+let plane,boat,wind,elapsed=0,distance=0,wait=0,note='',noteTime=0;
+let finger=null,keyboard=false,particles=[],trail=[],audio,muted=true;
+const back=document.createElement('canvas');
+const city=document.createElement('canvas');
+const format=n=>n.toLocaleString('en-US');
+try{
+ best=+localStorage.getItem('driftwing-best')||0;
+ muted=localStorage.getItem('driftwing-fx')!=='on';
+}catch{}
+function updatePrefs(){
+ $('sound').setAttribute('aria-pressed',!muted);$('best').textContent='Best '+format(best);
+}
+updatePrefs();
+function unlock(){
+ if(muted)return;
+ try{audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume().catch(()=>{})}catch{}
+}
+// Procedural wind rush or a short, isolated chime.
+function fx(kind){
+ if(muted||!audio)return;
+ const t=audio.currentTime,g=audio.createGain();
+ const chime=kind==='ring'||kind==='land',life=chime?.21:.35;
+ let node;
+ if(chime){
+   node=audio.createOscillator();node.frequency.value=kind==='ring'?900:640;
+   node.frequency.exponentialRampToValueAtTime(node.frequency.value*1.32,t+.04);
+   node.connect(g);
+ }else{
+   const data=audio.createBuffer(1,Math.floor(audio.sampleRate*life),audio.sampleRate);
+   const arr=data.getChannelData(0);
+   for(let i=0;i<arr.length;i++)arr[i]=Math.random()*2-1;
+   node=audio.createBufferSource();node.buffer=data;
+   const f=audio.createBiquadFilter();f.type='lowpass';f.frequency.value=kind==='water'?730:360;
+   node.connect(f);f.connect(g);
+ }
+ g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(chime?.07:.25,t+.03);
+ g.gain.exponentialRampToValueAtTime(.0001,t+life);
+ g.connect(audio.destination);node.start();node.stop(t+life+.01);
+}
+$('sound').onclick=()=>{
+ muted=!muted;updatePrefs();unlock();fx('ring');
+ try{localStorage.setItem('driftwing-fx',muted?'off':'on')}catch{}
+ if(gameplay())sky.focus({preventScroll:true});
+};
+function poly(context,fill,coords){
+ context.beginPath();
+ for(let i=0;i<coords.length;i+=2)context.lineTo(coords[i],coords[i+1]);
+ context.closePath();context.fillStyle=fill;context.fill();
+}
+function oval(context,x,y,w,h,fill,r=0){
+ context.beginPath();context.ellipse(x,y,w,h,r,0,TAU);
+ context.fillStyle=fill;context.fill();
+}
+function grad(context,top,bottom,stops){
+ const g=context.createLinearGradient(0,top,0,bottom);
+ for(const [k,v] of stops)g.addColorStop(k,v);
+ return g;
+}
+function setup(layer){
+ layer.width=sky.width;layer.height=sky.height;
+ const a=layer.getContext('2d');a.scale(dpr,dpr);return a;
+}
+function backdrop(){
+ const b=setup(back),horizon=H*.699;
+ b.fillStyle=grad(b,0,H,[[0,'#185377'],[.26,'#69a7bb'],[.42,'#ebb594'],[.59,'#ffa57a'],[.70,'#ffdb92'],[.705,'#549aa2'],[.84,'#184d66'],[1,'#09233e']]);
+ b.fillRect(0,0,W,H);
+ const sx=W*.68,sy=H*.505,r=min(W*.19,H*.132);
+ const halo=b.createRadialGradient(sx,sy,r,sx,sy,r*2.5);
+ halo.addColorStop(0,'#fff79db3');halo.addColorStop(1,'#ffb39400');
+ b.fillStyle=halo;b.fillRect(sx-r*2.5,sy-r*2.5,r*5,r*5);
+ oval(b,sx,sy,r,r,grad(b,sy-r,sy+r,[[0,'#fffadd'],[.95,'#ffdc80']]));
+ let seed=51;
+ const rnd=()=>((seed=Math.imul(seed,16807)>>>0)/4294967296);
+ for(let i=0;i<38;i++){
+   const y=lerp(.29,.60,rnd())*H,x=rnd()*W;
+   oval(b,x,y,r*(.2+rnd()),.8+rnd()*1.4,'#fff3d052',-.012);
+ }
+ // Layers of coastal mountains with lit western faces.
+ const m=setup(city);
+ for(let k=0;k<3;k++){
+   const palette=[['#cf7a70','#f59a78'],['#945973','#c67578'],['#515273','#925872']][k];
+   const n=Math.ceil(W/(H*.19))+1,w=W/n;
+   let y=H*(.58+k*.038);
+   for(let i=-1;i<=n;i++){
+     const x=i*w,y2=H*(.58+k*.039+rnd()*.048),peak=(x+w*(.28+.41*rnd()));
+     const a=min(y,y2)-H*(.028+.065*rnd())*(.78+.36*cos(i*2.3));
+     poly(m,palette[0],[x-1,horizon,x-1,y,peak,a,x+w+1,y2,x+w+1,horizon]);
+     if(peak<sx)poly(m,palette[1],[peak,a,peak+w*.07,lerp(a,y2,.52),peak+w*.31,y2,x+w,y2]);
+     else poly(m,palette[1],[peak,a,peak-w*.06,lerp(a,y,.53),peak-w*.23,y,x,y]);
+     y=y2;
+   }
+ }
+ const far='#354363';
+ for(let i=0;i<100;i++){
+   const x=rnd()*W,h=U*(.6+rnd()*3)*(.25+.9*Math.abs(sin(x/W*6+.8)));
+   m.fillStyle=far;m.fillRect(x,horizon-h,U*(.5+rnd()*1.6),h);
+   if(i%2){m.fillStyle='#ffbb83bb';m.fillRect(x+1,horizon-h*.6,1.2,1)}
+ }
+ // Lighthouse above the town.
+ m.save();m.translate(W*.145,horizon+1);m.scale(U,U);
+ poly(m,'#253c55',[-16,0,-13,-.8,-7,-1.6,-3,-3,1,-2.6,8,-.45,12,0]);
+ poly(m,'#ffe8bc',[-1,-2.6,-.54,-7.6,.46,-7.6,1,-2.6]);
+ poly(m,'#8a5162',[-1,-2.6,-.54,-7.6,0,-7.6,-.1,-2.6]);
+ poly(m,'#ae3e4d',[-.75,-5.2,.75,-5.2,.62,-6.3,-.62,-6.3]);
+ m.fillStyle='#263958';m.fillRect(-.9,-8.8,1.8,1.4);
+ m.fillStyle='#ffda79';m.fillRect(-.58,-8.65,1.16,.95);
+ poly(m,'#a6424a',[-1.05,-8.8,0,-9.8,1.05,-8.8]);m.restore();
+ m.fillStyle='#f9cc8e';m.fillRect(0,horizon,W,1.4);
+ for(let i=0;i<135;i++){
+   const y=horizon+rnd()*H*.106,sz=(.7+rnd()*3)*U;
+   const x=sx+(rnd()-.5)*(r+(y-horizon)*1.4);
+   oval(m,x,y,sz,.35+rnd(),i%2?'#ffd0847e':'#ffe39b6a');
+ }
+}
+function fit(){
+ const ow=W,oh=H;
+ W=sky.clientWidth;H=sky.clientHeight;if(W<1||H<1)return;
+ U=min(W/42,H/57);dpr=min(devicePixelRatio||1,2);
+ sky.width=Math.round(W*dpr);sky.height=Math.round(H*dpr);
+ c.setTransform(dpr,0,0,dpr,0,0);backdrop();
+ if(ow&&gameplay()&&(abs(W/ow-1)>.1||abs(H/oh-1)>.2)){pause();trail=[];particles=[]}
+}
+window.addEventListener('resize',fit);
+function clouds(){
+ for(let i=0;i<6;i++){
+   const y=H*(.21+i*.048),w=U*(4+i*1.15),cycle=W+w*5;
+   const x=(W*.896*i+cycle-(distance*(.065+.009*i)*W+time*U*.18)%cycle)%cycle-w*2.5;
+   c.save();c.translate(x,y);c.scale(w,w*.25);
+   const hue=['#ffedc672','#ffedc6a8','#fff0d68b'][i%3];
+   c.fillStyle=hue;c.beginPath();c.moveTo(-2,.1);
+   c.quadraticCurveTo(-1.3,0,-1,-.21);c.quadraticCurveTo(-.8,-.74,-.4,-.51);
+   c.bezierCurveTo(-.32,-1.24,.25,-1.3,.51,-.46);
+   c.quadraticCurveTo(.85,-.75,1.09,-.13);c.lineTo(2,.11);c.fill();
+   oval(c,-.35,.25,.87,.048,hue);c.restore();
+ }
+}
+function ocean(){
+ c.drawImage(back,0,0,W,H);clouds();c.drawImage(city,0,0,W,H);
+ const cycle=W+U*12;
+ for(let i=0;i<60;i++){
+   const z=i*.621%1,y=H*(.702+.269*z);
+   const x=(i*.618%1*cycle+cycle-((distance*W*(.28+z*.62)+time*U*(.8+z))%cycle))%cycle-6*U;
+   oval(c,x,y,U*(.5+(i*1.31%1)*3),U*(.04+.05*z),i%3?'#9eeae42e':'#133e544d');
+ }
+ // Gulls cross the distant skyline.
+ for(let i=0;i<4;i++){
+   const x=((.4+time*.017+i*.061)%1)*W,y=H*(.31+.032*sin(i*17));
+   c.save();c.translate(x,y);c.scale(U*.6,U*.6);
+   c.beginPath();c.moveTo(-1,-.24*sin(time*3+i));c.quadraticCurveTo(-.5,-.4,0,.17);
+   c.quadraticCurveTo(.5,-.4,1,-.24*sin(time*3+i));c.strokeStyle='#38475d99';c.lineWidth=.17;c.stroke();c.restore();
+ }
+}
+function glider(x,y,size,angle){
+ c.save();c.translate(x,y);c.rotate(angle);c.scale(size/100,size/100);
+ poly(c,'#c8333b',[-41,14,-23,38,56,0,-24,-5]);
+ poly(c,'#973040',[-23,38,-22,9,56,0]);
+ poly(c,cream,[56,0,-51,-31,-34,0,-51,26]);
+ poly(c,'#ffe0b6',[-34,0,-51,26,56,0]);
+ poly(c,coral,[-51,-31,-39,-27.5,-24,-1,-34,0]);
+ poly(c,'#ef5040',[-34,0,-24,-1,-38,23,-51,26]);
+ poly(c,'#d0644b',[-34,0,56,0,-33,2]);
+ poly(c,'#f4563f',[31,-7.3,56,0,32,5.8,39,0]);
+ oval(c,-15,-8,4,3.9,'#f7714f');c.restore();
+}
+function ferry(x,y,width){
+ c.save();c.translate(x,y);c.scale(width/160,min(width/160,H*.0031));
+ // The gold deck is the whole playable landing surface.
+ oval(c,0,28,95,4,'#19476483');oval(c,12,25,108,1.4,'#ffe7b1ba');
+ poly(c,'#223352',[-80,1,-63,25,60,25,83,1]);
+ poly(c,'#db4740',[-71,14,-63,25,60,25,71,14]);
+ poly(c,'#fff3d7',[-79,2,-75,9,77,9,82,2]);
+ for(let i=-3;i<=3;i++)oval(c,i*18,5.5,2.3,2.3,'#36516a');
+ c.fillStyle='#e9a141';c.fillRect(-80,-1,160,4);
+ c.fillStyle='#fff4ac';c.fillRect(-80,-4,160,4);
+ c.strokeStyle='#fbc045';c.lineWidth=2;c.setLineDash([11,7]);
+ c.beginPath();c.moveTo(-79,-2);c.lineTo(78,-2);c.stroke();c.setLineDash([]);
+ c.fillStyle='#20364d';c.fillRect(78,-32,1.8,32);
+ poly(c,coral,[78,-32,106,-29,78,-22]);
+ for(let i=0;i<5;i++){
+   const f=(time*.9+i*.2)%1;
+   oval(c,68+f*51,24+cos(i)*3,(1-f)*11,2,'#bfebdc9c');
+ }
+ c.restore();
+}
+function intro(){
+ const x=W*.52,y=H*.423,size=min(W*.46,H*.285);
+ c.fillStyle=grad(c,H*.73,H*.86,[[0,'#08233c00'],[1,'#08233c77']]);c.fillRect(0,H*.73,W,H*.27);
+ c.save();c.translate(x,y);c.scale(size/100,size/100);
+ c.beginPath();c.moveTo(-215,22);c.bezierCurveTo(-90,5,-46,78,-126,54);
+ c.bezierCurveTo(-172,30,-66,15,-31,7);
+ c.setLineDash([4,3]);c.lineDashOffset=-time*10;c.strokeStyle='#fff6dfe3';c.lineWidth=1.1;c.stroke();c.restore();
+ glider(x,y+sin(time*1.2)*U*.74,size,-.18+.04*cos(time*1.1));
+ if(H>520)ferry(W*.74-U*sin(time*.5),H*.725+U*.28*sin(time*2),min(W*.22,H*.19));
+}
+function star(x,y,r,color){
+ c.beginPath();
+ for(let i=0;i<10;i++){
+   const a=i*TAU/10-TAU*.25,d=r*(i%2?.46:1);
+   c.lineTo(x+d*cos(a),y+d*sin(a));
+ }
+ c.closePath();c.fillStyle=color;c.fill();
+}
+function thermal(){
+ const a=wind.x*W,b=wind.y*H,r=U*3.6;
+ if(a< -2*r||a>W+2*r)return;
+ c.save();
+ if(!wind.taken){
+   const g=c.createRadialGradient(a,b,0,a,b,r*1.55);
+   g.addColorStop(0,'#fffbd9cc');g.addColorStop(1,'#fffabb00');
+   c.fillStyle=g;c.fillRect(a-r*1.55,b-r*1.55,r*3.1,r*3.1);
+   c.beginPath();c.arc(a,b,r,0,TAU);c.lineWidth=U*.7;c.strokeStyle='#ef962d';c.stroke();
+   c.lineWidth=U*.3;c.strokeStyle='#fff5b6';c.stroke();
+   star(a,b,r*.62,'#de7723');star(a,b-U*.18,r*.54,'#ffdb56');
+ }
+ for(let i=0;i<6;i++){
+   const f=(i/6+time*.55)%1;
+   const y=lerp(min(H*.68,b+r*4.8),b+r,f),x=a+sin(f*TAU)*U*1.38;
+   c.globalAlpha=sin(f*Math.PI);c.lineWidth=U*.23;c.strokeStyle='#fff6c3';
+   c.beginPath();c.moveTo(x-r*.41,y);c.lineTo(x,y-U*.65);c.lineTo(x+r*.41,y);c.stroke();
+ }
+ c.restore();
+}
+function confetti(x,y,isWater=false){
+ if(reduced)return;
+ for(let i=0;i<24;i++){
+   const a=Math.random()*Math.PI,d=.05+Math.random()*.22;
+   particles.push({x,y,vx:d*cos(a),vy:-d*sin(a),life:.52+Math.random()*.4,
+     color:isWater?'#bfecf2':[cream,coral,'#ffe569'][i%3],size:.18+Math.random()*.27});
+ }
+}
+function drawFx(){
+ c.save();
+ for(const p of particles){
+   c.globalAlpha=min(1,p.life*2);
+   oval(c,p.x*W,p.y*H,p.size*U,p.size*.63*U,p.color,p.life*7);
+ }
+ c.restore();
+}
+const px=.237,water=.806,routeLength=8;
+const planeSize=()=>U*5.4;
+const contact=()=>planeSize()*.17/H;
+const held=()=>finger!==null||keyboard;
+const gameplay=()=>mode==='fly'||mode==='land'||mode==='miss';
+function marker(x,y,w,ready){
+ c.save();
+ const color=ready?'#cbffac':cream,ui=U*.9;
+ c.translate(x,y);
+ c.fillStyle=ready?'#b8ffaf64':'#ffffe62b';c.fillRect(-w/2,-ui*2.9,w,ui*2.8);
+ c.translate(0,-ui*(3.2+sin(time*4)*.3));c.scale(ui,ui);
+ c.strokeStyle='#1b425b';c.lineWidth=.86;c.lineCap='round';c.lineJoin='round';
+ c.beginPath();c.moveTo(-1.03,-.9);c.lineTo(0,0);c.lineTo(1.03,-.9);c.stroke();
+ c.strokeStyle=color;c.lineWidth=.55;c.stroke();
+ c.restore();
+}
+function drawFlight(){
+ thermal();
+ const deck=boat.width*W;
+ if(mode==='fly'&&boat.x<1.14)marker(boat.x*W,boat.y*H,deck,Math.abs(boat.x-px)<boat.width*.5);
+ ferry(boat.x*W,boat.y*H,deck);
+ if(mode!=='miss'){
+   c.save();c.lineCap='round';
+   for(let i=1;i<trail.length;i++){
+     const a=trail[i-1],b=trail[i],f=i/trail.length;
+     c.lineWidth=(.06+.22*f)*U;c.strokeStyle=held()? '#fff4b8':'#ffffff';c.globalAlpha=f*.77;
+     c.beginPath();c.moveTo(a.x*W,a.y*H);c.lineTo(b.x*W,b.y*H);c.stroke();
+   }
+   c.restore();
+   if(mode==='fly'){
+     const x=plane.x*W,y=plane.y*H;
+     const alpha=clamp((plane.y-.45)*2.4,0,.87);
+     if(alpha>0&&abs(boat.x-px)>boat.width*.5+.03){
+       c.save();c.globalAlpha=alpha;
+       oval(c,x,water*H,planeSize()*.55,U*.23,'#0d3449');
+       c.restore();
+     }
+     glider(x,y,planeSize(),plane.angle);
+   }else glider(plane.x*W,plane.y*H,planeSize(),-.03);
+ }
+ drawFx();
+ if(note){
+   const cs=clamp(U*2.25,17,32);
+   c.save();c.font='italic 800 '+cs+'px system-ui';c.textAlign='center';
+   c.lineWidth=cs*.18;c.strokeStyle='#15395394';c.lineJoin='round';
+   c.strokeText(note,W/2,H*.295);c.fillStyle=cream;c.fillText(note,W/2,H*.295);c.restore();
+ }
+}
+function setMode(next){
+ mode=next;
+ $('menu').hidden=$('high').hidden=next!=='menu';
+ $('head').hidden=$('pause').hidden=!gameplay();
+ $('sheet').hidden=next!=='paused'&&next!=='over';
+}
+function hud(){
+ $('score').textContent=format(score);
+ $('leg').textContent='Ferry '+min(stops+(mode==='land'?0:1),routeLength)+' of '+routeLength;
+ $('tries').replaceChildren();
+ $('tries').setAttribute('aria-label',lives+' planes left');
+ for(let i=0;i<3;i++){
+   const el=document.createElementNS('http://www.w3.org/2000/svg','svg');
+   el.setAttribute('viewBox','0 0 24 24');el.setAttribute('aria-hidden','true');
+   if(i>=lives)el.classList.add('used');
+   const path=document.createElementNS(el.namespaceURI,'path');
+   path.setAttribute('d','M1 2 23 10 2 21 7 12 18 10 7 9Z');
+   el.appendChild(path);$('tries').appendChild(el);
+ }
+ $('route').replaceChildren();
+ for(let i=0;i<routeLength;i++){
+   const dot=document.createElement('span');
+   if(i<stops)dot.className='done';
+   $('route').appendChild(dot);
+ }
+}
+function feedback(text){
+ if($('feedback').textContent!==text)$('feedback').textContent=text;
+}
+function announce(text,span){note=text;noteTime=span}
+function resetInput(){
+ if(finger!==null&&sky.hasPointerCapture(finger))sky.releasePointerCapture(finger);
+ finger=null;keyboard=false;
+}
+function start(){
+ unlock();score=stops=rings=soft=distance=0;lives=3;prev=performance.now();
+ nextLeg();sky.focus({preventScroll:true});
+}
+// Positions are normalized so portrait and landscape share the same flight time.
+function nextLeg(){
+ resetInput();setMode('fly');
+ const journey=5.8-stops*.32;
+ plane={x:px,y:.342,v:.03,angle:.03};
+ boat={x:1.02,y:.772,v:.783/journey,width:.313-.016*stops};
+ wind={x:px+.38,y:[.415,.31,.52,.42,.26,.53,.35,.46][stops],taken:false};
+ elapsed=wait=0;trail=[];particles=[];note='';
+ fx('wind');feedback('Hold to climb');hud();
+}
+function landed(){
+ const v=max(0,plane.v-boat.dy),value=v<=.105?300:v<=.205?200:100;
+ const gained=value+(wind.taken?50:0);
+ score+=gained;stops++;
+ if(wind.taken)rings++;
+ if(v<=.205)soft++;
+ plane.offset=plane.x-boat.x;plane.y=boat.y-contact();
+ setMode('land');resetInput();wait=1.22;trail=[];
+ announce((value===300?'Featherlight':value===200?'Smooth landing':'On deck')+'  +'+gained,wait);
+ feedback(stops===routeLength?'Final ferry reached':'Next flight launching');
+ confetti(plane.x,plane.y);fx('land');hud();
+}
+function miss(splash){
+ lives--;setMode('miss');resetInput();wait=1.36;
+ if(splash)confetti(plane.x,water,true);
+ announce(splash?'Into the sea':'Ferry sailed',wait);
+ feedback(splash?'Pull up sooner':'Glide down sooner');fx('water');hud();
+}
+function finish(){
+ resetInput();setMode('over');
+ const win=stops===routeLength,high=score>best;
+ if(high){
+   best=score;updatePrefs();
+   try{localStorage.setItem('driftwing-best',String(best))}catch{}
+ }
+ $('headline').textContent=win?'Route complete':'Flight over';
+ $('points').textContent=format(score)+' points'+(high?'   ·   New best':'');
+ $('detail').textContent=stops+' of '+routeLength+' ferries reached. '+soft+' soft landings and '+rings+' stars delivered. Best '+format(best)+'.';
+ $('action').textContent='Fly again';$('alt').textContent='Title screen';
+ $('action').focus({preventScroll:true});
+}
+function pause(){
+ if(!gameplay())return;
+ pausedFrom=mode;setMode('paused');resetInput();
+ $('headline').textContent='Paused';
+ $('points').textContent=format(score)+' points';
+ $('detail').textContent='Hold to climb and release to glide. Rising air lifts you near a star. Carry one to a ferry for 50 extra points. Brake with a short hold just before landing.';
+ $('action').textContent='Resume flight';$('alt').textContent='Restart';
+ $('action').focus({preventScroll:true});
+}
+function resume(){
+ setMode(pausedFrom);prev=performance.now();sky.focus({preventScroll:true});
+}
+// Predict a hands-free descent so a high glider gets an earlier cue.
+function descentTime(){
+ let v=plane.v,y=plane.y,t=0;
+ while(y+contact()<boat.y&&t<4){
+   v=clamp(v+(.4-v*1.06)*.05,-.317,.27+stops*.009);
+   y+=v*.05;
+   if(y<.143){y=.143;v=0}
+   t+=.05;
+ }
+ return t;
+}
+function simulate(dt){
+ elapsed+=dt;noteTime-=dt;if(noteTime<=0)note='';
+ const dy=boat.y;
+ boat.y=.759+(.008+stops*.0014)*sin(elapsed*(2+stops*.08)+stops*1.7);
+ boat.dy=(boat.y-dy)/dt;
+ const travel=dt*boat.v*(mode==='fly'?1:.22);
+ distance+=travel;boat.x-=travel;wind.x-=travel;
+ for(const p of particles){
+   p.life-=dt;p.vy+=dt*.48;p.y+=p.vy*dt;p.x+=p.vx*dt;
+ }
+ particles=particles.filter(p=>p.life>0);
+ if(mode!=='fly'){
+   if(mode==='land'){plane.x=boat.x+plane.offset;plane.y=boat.y-contact()}
+   wait-=dt;
+   if(wait<=0){
+     if(!lives||stops===routeLength)finish();else nextLeg();
+   }
+   return;
+ }
+ const oldBottom=plane.y+contact(),oldDeck=dy;
+ const inLift=abs(plane.x-wind.x)<.076&&plane.y>=wind.y-.035&&plane.y<.69;
+ const lift=inLift?.38:0;
+ const windage=stops*.008*sin(elapsed*2.35+stops);
+ // Drag limits both dive and climb. The lift column works hands-free.
+ const accel=(held()?-.77:.40)+windage-lift;
+ plane.v=clamp(plane.v+(accel-plane.v*1.06)*dt,-.317,.27+stops*.009);
+ plane.y+=plane.v*dt;
+ if(plane.y<.143){plane.y=.143;plane.v=0}
+ plane.angle=lerp(plane.angle,plane.v*1.64,1-Math.exp(-dt*12));
+ if(!wind.taken&&Math.hypot((wind.x-plane.x)*W,(wind.y-plane.y)*H)<=U*4.32){
+   wind.taken=true;fx('ring');confetti(plane.x,plane.y);
+   announce('Star aboard',.92);
+ }
+ for(const p of trail)p.x-=travel*1.13;
+ trail=trail.filter(p=>p.x>px-.22);
+ if(!trail.length||trail.at(-1).x<px-.0045)trail.push(point(px,plane.y));
+ // Swept deck crossing uses the glider's belly and the bobbing surface.
+ const aligned=abs(boat.x-plane.x)<=boat.width*.5;
+ if(aligned&&oldBottom<=oldDeck&&plane.y+contact()>=boat.y){
+   landed();return;
+ }
+ if(plane.y+contact()>=water||boat.x+boat.width*.5<plane.x){
+   miss(plane.y+contact()>=water);return;
+ }
+ if(elapsed<1.45)feedback('Hold to climb');
+ else if(inLift)feedback('Rising air');
+ else if(plane.y>.6&&aligned&&plane.v>.19)feedback('Hold briefly to soften');
+ else if(aligned)feedback('Land on the gold deck');
+ else if((boat.x-px)/boat.v<descentTime()+.18)feedback('Release to descend');
+ else if(plane.y>.57)feedback('Hold to pull up');
+ else feedback('Stay aloft');
+}
+$('launch').onclick=start;
+$('pause').onclick=pause;
+$('action').onclick=()=>mode==='paused'?resume():start();
+$('alt').onclick=()=>{
+ if(mode==='paused')start();
+ else{setMode('menu');distance=0;$('launch').focus({preventScroll:true})}
+};
+window.addEventListener('blur',pause);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+sky.addEventListener('pointerdown',e=>{
+ if(mode!=='fly'||e.button!==0||finger!==null)return;
+ e.preventDefault();sky.focus({preventScroll:true});
+ finger=e.pointerId;sky.setPointerCapture(finger);
+});
+for(const name of ['pointerup','pointercancel','lostpointercapture'])sky.addEventListener(name,e=>{
+ if(finger===e.pointerId)finger=null;
+});
+window.addEventListener('keydown',e=>{
+ if(e.metaKey||e.ctrlKey||e.altKey)return;
+ if(e.code==='KeyP'||e.code==='Escape'){
+   if(e.repeat)return;
+   if(mode==='paused')resume();else pause();
+ }
+ if(e.target.tagName==='BUTTON')return;
+ if(e.code==='Space'||e.code==='ArrowUp'||e.code==='KeyW'){
+   e.preventDefault();
+   if(mode==='fly')keyboard=true;
+   else if(!e.repeat){
+     if(mode==='paused')resume();
+     else if(mode==='menu'||mode==='over')start();
+   }
+ }
+ if(e.code==='Enter'&&!e.repeat&&(mode==='menu'||mode==='over'))start();
+});
+window.addEventListener('keyup',e=>{if(['Space','ArrowUp','KeyW'].includes(e.code))keyboard=false});
+function frame(now){
+ let dt=clamp((now-prev)/1000,0,.08);prev=now;
+ if(mode==='menu'&&!reduced||gameplay())time+=dt;
+ if(gameplay()){
+   while(dt>.00001&&gameplay()){
+     const step=min(dt,1/120);simulate(step);dt-=step;
+   }
+ }
+ ocean();
+ if(mode==='menu')intro();
+ else drawFlight();
+ requestAnimationFrame(frame);
+}
+fit();requestAnimationFrame(frame);
+</script>
+</body>
+</html>
